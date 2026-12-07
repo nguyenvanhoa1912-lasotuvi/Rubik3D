@@ -2,6 +2,8 @@ import { CubeModel, moveSpec, invertSpec, invertAlg, specLabel, randomScramble, 
 import { CubeView } from './cube-view.js';
 import { LEVELS, OLL_LIST, PLL_LIST, F2L_LIST, OLL2_LIST, PLL2_LIST } from './lessons.js';
 import { caseSVG, HEX } from './thumbs.js';
+import { solveBeginner } from './beginner-solver.js';
+import { SCAN_ORDER, rgb2lab, guess, classifyFaces, sampleGrid } from './scanner.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -406,7 +408,7 @@ function renderRate() { $('[data-p=rate]').textContent = PL.rate + '×'; }
 function showPlayer(title, start, specs, labels, auto) {
   view.finishAll();
   PL.start = start.clone();
-  PL.specs = specs; PL.labels = labels; PL.idx = 0; PL.playing = false; PL.title = title;
+  PL.specs = specs; PL.labels = labels; PL.idx = 0; PL.playing = false; PL.title = title; PL.stages = null;
   view.model.copyFrom(PL.start); view.sync();
   $('#playerTitle').textContent = title;
   $('#tokens').innerHTML = labels.map((l, i) => `<span data-i="${i}">${l}</span>`).join('');
@@ -428,6 +430,12 @@ function renderTokens() {
   const cur = $('#tokens span.cur');
   if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   $('[data-p=play]').textContent = PL.playing ? '⏸' : PL.idx >= PL.specs.length ? '↻' : '▶';
+  if (PL.stages) {
+    const i = Math.min(PL.idx, PL.specs.length - 1);
+    const st = PL.stages.find((s) => i >= s.start && i < s.end) || PL.stages[PL.stages.length - 1];
+    $('#playerTitle').textContent = `${st.title} · ${PL.idx}/${PL.specs.length}`;
+    $$('.stage-row').forEach((r) => r.classList.toggle('on', +r.dataset.st === PL.stages.indexOf(st)));
+  }
 }
 function playerStop() { PL.playing = false; if ($('[data-p=play]')) renderTokens(); }
 async function playerStep() {
@@ -708,6 +716,17 @@ $('#btnSolve').addEventListener('click', async () => {
   const counts = {};
   for (const f of FACES) for (const c of col[f]) counts[c] = (counts[c] || 0) + 1;
   if (counts.X || !Object.keys(COLOR_NAMES).every((k) => counts[k] === 9)) return toast('Mỗi màu phải có đúng 9 ô', 'err');
+  if (S.solve.mode === 'easy') {
+    setSolveStatus('Đang kiểm tra trạng thái…');
+    const v = await workerCall({ type: 'validate', facelets: model.toFaceletString() });
+    if (v.error) { setSolveStatus('⚠ ' + v.error, 'bad'); toast('Trạng thái khối không hợp lệ', 'err'); return; }
+    await new Promise((r) => setTimeout(r, 30));
+    let res;
+    try { res = solveBeginner(model); } catch (e) { setSolveStatus('⚠ ' + e.message, 'bad'); return; }
+    setSolveStatus(`Lời giải theo phương pháp tầng: ${res.total} nước, 7 bước ✔`, 'ok');
+    showStagedSolution(model, res);
+    return;
+  }
   setSolveStatus(solverReady ? 'Đang tìm lời giải…' : 'Đang khởi tạo bộ giải và tìm lời giải…');
   const t0 = performance.now();
   const res = await solveCall(model.toFaceletString());
@@ -718,10 +737,141 @@ $('#btnSolve').addEventListener('click', async () => {
   showSolution(model, specs, toks, `Lời giải · ${toks.length} nước`, 'Cầm khối: vàng trên, xanh lá trước. Làm từng nước theo trình phát phía trên.');
 });
 
+function showStagedSolution(model, res) {
+  const specs = [], labels = [], stages = [];
+  for (const st of res.stages) {
+    const start = specs.length;
+    for (const t of st.moves) { specs.push(moveSpec(t, 3)); labels.push(t); }
+    stages.push({ title: st.title, start, end: specs.length });
+  }
+  $('#solveResult').innerHTML = `<div class="card"><div class="lbl">Giải từng bước · ${res.total} nước</div>
+    ${res.stages.map((st, i) => `<div class="stage-row" data-st="${i}">
+      <div class="sr-h"><b>${st.title}</b><span>${st.moves.length ? st.moves.length + ' nước' : 'đã xong sẵn'}</span>${st.moves.length ? `<button class="btn sm" data-go="${i}">▶ Xem</button>` : ''}</div>
+      <div class="help">${st.desc}</div>
+      ${st.notes ? `<div class="help">${st.notes.map((n) => '• ' + n).join('<br>')}</div>` : ''}
+      ${st.moves.length ? `<div class="mono sr-m">${st.moves.join(' ')}</div>` : ''}
+    </div>`).join('')}
+    <div class="help" style="margin-top:6px">Ký hiệu x, y, z là xoay cả khối trên tay (không phải xoay tầng). Bấm "▶ Xem" để phát riêng từng bước.</div></div>`;
+  showPlayer('Giải từng bước', model, specs, labels, false);
+  PL.stages = stages;
+  renderTokens();
+  setTimeout(() => $('#solveResult').scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+  $$('[data-go]').forEach((b) => b.addEventListener('click', () => {
+    const st = stages[+b.dataset.go];
+    playerSeek(st.start);
+    $('#panel').scrollTop = 0;
+    const stopAt = st.end;
+    (async () => {
+      PL.playing = true; renderTokens();
+      while (PL.playing && PL.idx < stopAt) { await playerStep(); await new Promise((r) => setTimeout(r, 70 / PL.rate)); }
+      PL.playing = false; renderTokens();
+    })();
+  }));
+}
+
 function showSolution(model, specs, labels, title, note) {
   $('#solveResult').innerHTML = `<div class="card"><div class="lbl">${title}</div><div class="mono" style="color:var(--acc)">${labels.join(' ')}</div><div class="help" style="margin-top:6px">${note}</div></div>`;
   showPlayer(title, model, specs, labels, false);
 }
+
+// ---------- Chế độ giải ----------
+S.solve.mode = store.get('solveMode', 'easy');
+function renderSolveMode() {
+  $$('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.solve.mode));
+  $('#btnSolve').textContent = S.solve.mode === 'easy' ? '🧑‍🎓 Giải từng bước (dễ hiểu)' : '⚡ Tìm lời giải ngắn nhất';
+}
+$$('[data-mode]').forEach((b) => b.addEventListener('click', () => {
+  S.solve.mode = b.dataset.mode; store.set('solveMode', S.solve.mode); renderSolveMode();
+  hidePlayer(); $('#solveResult').innerHTML = '';
+}));
+renderSolveMode();
+
+// ---------- Quét camera ----------
+const SC = { step: 0, faces: {}, rgb: {}, stream: null, timer: 0 };
+function scannerEl(id) { return document.getElementById(id); }
+async function openScanner() {
+  SC.step = 0; SC.faces = {}; SC.rgb = {};
+  $('#scanner').classList.remove('hidden');
+  renderScanStep();
+  const msg = $('#scanMsg');
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Thiết bị không hỗ trợ camera trong app');
+    SC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    const v = $('#scanVideo'); v.srcObject = SC.stream; await v.play();
+    msg.textContent = '';
+    liveLoop();
+  } catch (e) {
+    msg.innerHTML = 'Không mở được camera (' + (e.message || e.name) + '). Bạn có thể chọn ảnh chụp từng mặt bằng nút 🖼.';
+  }
+}
+function closeScanner() {
+  cancelAnimationFrame(SC.timer);
+  if (SC.stream) SC.stream.getTracks().forEach((t) => t.stop());
+  SC.stream = null;
+  $('#scanner').classList.add('hidden');
+}
+function grabFrom(src, w, h) {
+  const cv = scannerEl('scanCanvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0, w, h);
+  return sampleGrid(ctx, w, h);
+}
+function liveLoop() {
+  let last = 0;
+  const tick = (t) => {
+    SC.timer = requestAnimationFrame(tick);
+    if (t - last < 160) return;
+    last = t;
+    const v = $('#scanVideo');
+    if (!v.videoWidth) return;
+    const s = grabFrom(v, 320, Math.round(320 * v.videoHeight / v.videoWidth));
+    SC.live = s;
+    $$('#scanGrid i').forEach((el, i) => { el.style.setProperty('--c', `rgb(${s[i].join(',')})`); el.dataset.g = guess(rgb2lab(s[i])); });
+  };
+  SC.timer = requestAnimationFrame(tick);
+}
+function renderScanStep() {
+  const st = SCAN_ORDER[SC.step];
+  $('#scanTitle').textContent = st ? `Mặt ${SC.step + 1}/6 · tâm ${st.name}` : 'Đã quét đủ 6 mặt';
+  $('#scanHold').textContent = st ? st.hold : '';
+  $('#scanDots').innerHTML = SCAN_ORDER.map((s, i) => `<span class="${i < SC.step ? 'ok' : i === SC.step ? 'cur' : ''}" style="background:${HEX[s.color]}"></span>`).join('');
+  $('#scanBack').disabled = SC.step === 0;
+}
+function captureFace(samples) {
+  const st = SCAN_ORDER[SC.step];
+  if (!st || !samples) return;
+  SC.rgb[st.face] = samples;
+  SC.faces[st.face] = samples.map(rgb2lab);
+  click(); buzz(30);
+  SC.step++;
+  if (SC.step < 6) { renderScanStep(); return; }
+  const out = classifyFaces(SC.faces);
+  closeScanner();
+  S.solve.model = new CubeModel(3);
+  S.solve.model.setColors(out);
+  S.solve.source = 'scan';
+  view.setModel(S.solve.model, null);
+  hidePlayer(); $('#solveResult').innerHTML = '';
+  if (!S.solve.editing) $('#btnInput').click(); else renderEditor();
+  toast('Đã quét xong! Kiểm tra lại màu từng ô rồi bấm Giải', 'info');
+}
+$('#btnScan').addEventListener('click', openScanner);
+$('#scanClose').addEventListener('click', closeScanner);
+$('#scanShot').addEventListener('click', () => captureFace(SC.live));
+$('#scanBack').addEventListener('click', () => { if (SC.step > 0) { SC.step--; renderScanStep(); } });
+$('#scanFile').addEventListener('change', (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const w = 480, h = Math.round(480 * img.height / img.width);
+    captureFace(grabFrom(img, w, h));
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = '';
+});
 
 // ---------- Thống kê ----------
 // Trung bình kiểu WCA/csTimer: bỏ 1 cao + 1 thấp (ao5, ao12), bỏ 5% mỗi đầu (ao50, ao100). >1 DNF trong ao5 → DNF.
@@ -955,6 +1105,7 @@ $('#btnSettings').addEventListener('click', () => {
 
 // ---------- Nút Back của Android ----------
 window.onAndroidBack = () => {
+  if (!$('#scanner').classList.contains('hidden')) { closeScanner(); return true; }
   if (!$('#modal').classList.contains('hidden')) { closeModal(); return true; }
   if (!$('#player').classList.contains('hidden')) { hidePlayer(); return true; }
   if (S.tab === 'learn' && TR.active) { closeTrainer(); return true; }

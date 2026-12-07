@@ -42,6 +42,7 @@ onmessage = (e) => {
       postMessage({ id, scramble: scr });
       return;
     }
+    if (type === 'validate') { postMessage({ id, error: validate(facelets) }); return; }
     if (type === 'solve') {
       const err = validate(facelets);
       if (err) { postMessage({ id, error: err }); return; }

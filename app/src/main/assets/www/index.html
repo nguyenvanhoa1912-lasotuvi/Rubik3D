@@ -71,14 +71,18 @@
 
     <!-- GIẢI -->
     <div class="tab" id="tab-solve">
-      <div class="row btns">
-        <button id="btnFromPlay" class="btn">📥 Lấy từ màn Chơi</button>
-        <button id="btnInput" class="btn toggle">🎨 Nhập màu cube thật</button>
-        <button id="btnSolveRandom" class="btn">🎲 Xáo ngẫu nhiên</button>
+      <div class="seg solve-mode"><button data-mode="easy">🧑‍🎓 Dễ hiểu nhất · 7 bước</button><button data-mode="fast">⚡ Ít bước nhất</button></div>
+      <div class="row btns" style="margin-top:8px">
+        <button id="btnScan" class="btn primary">📷 Quét camera</button>
+        <button id="btnInput" class="btn toggle">🎨 Tô màu tay</button>
+      </div>
+      <div class="row btns" style="margin-top:8px">
+        <button id="btnFromPlay" class="btn sm">📥 Lấy từ màn Chơi</button>
+        <button id="btnSolveRandom" class="btn sm">🎲 Xáo ngẫu nhiên</button>
       </div>
       <div id="colorEditor" class="hidden"></div>
       <button id="btnSolve" class="btn primary wide">⚡ Tìm lời giải</button>
-      <div id="solveStatus" class="card subtle">Bộ giải Kociemba hai pha (3×3) — lời giải thường ≤ 22 nước.</div>
+      <div id="solveStatus" class="card subtle">Dễ hiểu nhất: giải theo 7 bước của giáo trình (≈ 100–150 nước). Ít bước nhất: bộ giải Kociemba (≤ 22 nước).</div>
       <div id="solveResult"></div>
     </div>
 
@@ -94,6 +98,23 @@
     <button data-tab="solve"><span>⚡</span>Giải</button>
     <button data-tab="stats"><span>🏆</span>Thống kê</button>
   </nav>
+</div>
+
+<div id="scanner" class="hidden">
+  <div class="sc-top"><button class="icon-btn" id="scanClose">✕</button><div><b id="scanTitle"></b><small id="scanHold"></small></div></div>
+  <div class="sc-view">
+    <video id="scanVideo" playsinline muted autoplay></video>
+    <div id="scanGrid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="scanMsg"></div>
+  </div>
+  <div id="scanDots"></div>
+  <div class="sc-ctl">
+    <button class="btn" id="scanBack">↶ Mặt trước</button>
+    <button class="btn primary big" id="scanShot">📸 Chụp mặt này</button>
+    <label class="btn" title="Chọn ảnh">🖼<input type="file" id="scanFile" accept="image/*" hidden></label>
+  </div>
+  <div class="sc-tip">Đặt khối kín khung 3×3, đủ sáng, tránh bóng lóa. Mỗi ô hiển thị màu camera đang thấy.</div>
+  <canvas id="scanCanvas" hidden></canvas>
 </div>
 
 <div id="modal" class="hidden">
