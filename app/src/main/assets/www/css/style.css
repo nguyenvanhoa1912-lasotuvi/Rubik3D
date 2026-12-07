@@ -71,6 +71,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mono{font:600 14px/1.5 "Roboto Mono",ui-monospace,monospace;word-break:break-word}
 
 #pad,.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+#pad{grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-top:8px}
+#pad .padkey{padding:0;height:36px;font-size:13.5px;border-radius:8px}
 .padkey{border:1px solid var(--line);background:#18223f;border-radius:10px;padding:9px 0;font:800 15px "Roboto Mono",monospace}
 .padkey.r{color:var(--acc2)}
 
@@ -169,3 +171,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 .trrow span:first-child{font-weight:700}
 #app[data-tab=stats] #stage{flex-basis:26%;min-height:150px}
 #app[data-tab=stats] #btnResetView{display:none}
+.row.two{margin-top:8px}.row.two .btn{flex:1 1 0}
+.card.scr{margin-top:8px;padding:8px 10px}
+.card.scr .mono{font-size:13px;line-height:1.45}
+#tab-play.pad-on #playHelp{display:none}
+#app.pad-on[data-tab=play] #stage{flex-basis:38%;min-height:200px}
+#app.pad-on[data-tab=play] .row.btns .btn{padding-top:8px;padding-bottom:8px}

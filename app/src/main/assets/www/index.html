@@ -47,15 +47,17 @@
         <button id="btnScramble" class="btn primary">🎲 Xáo trộn</button>
         <button id="btnUndo" class="btn">↶ Hoàn tác</button>
         <button id="btnResetCube" class="btn">♻ Đặt lại</button>
-        <button id="btnPad" class="btn toggle">⌨ Bàn phím</button>
       </div>
-      <div class="row btns" style="margin-top:8px"><button id="btnInspect" class="btn sm toggle">⏱ Quan sát 15s: Tắt</button></div>
-      <div id="pad" class="pad hidden"></div>
-      <div class="card subtle">
+      <div class="row btns two">
+        <button id="btnPad" class="btn sm toggle">⌨ Bàn phím</button>
+        <button id="btnInspect" class="btn sm toggle">⏱ Quan sát 15s: Tắt</button>
+      </div>
+      <div class="card subtle scr">
         <div class="lbl">Chuỗi xáo trộn <span id="scrambleKind" style="text-transform:none;letter-spacing:0;color:var(--acc2)"></span></div>
         <div id="scrambleText" class="mono">— Bấm “Xáo trộn” để bắt đầu một lượt tính giờ —</div>
       </div>
-      <div class="card subtle help">
+      <div id="pad" class="pad hidden"></div>
+      <div class="card subtle help" id="playHelp">
         <b>Điều khiển:</b> vuốt trên ô màu để xoay tầng · vuốt khoảng trống để xoay góc nhìn.
         Đồng hồ chạy từ nước đầu tiên sau khi xáo, tự dừng khi giải xong.
       </div>

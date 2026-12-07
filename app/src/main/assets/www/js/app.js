@@ -315,8 +315,11 @@ $('#btnResetCube').addEventListener('click', () => {
   savePlay();
 });
 $('#btnPad').addEventListener('click', (e) => {
-  e.currentTarget.classList.toggle('on');
-  $('#pad').classList.toggle('hidden');
+  const on = e.currentTarget.classList.toggle('on');
+  $('#pad').classList.toggle('hidden', !on);
+  $('#tab-play').classList.toggle('pad-on', on);
+  $('#app').classList.toggle('pad-on', on);
+  view.resize();
 });
 $('#btnInspect').addEventListener('click', () => {
   settings.inspect = !settings.inspect;
@@ -962,6 +965,7 @@ window.onAndroidBack = () => {
 
 // ---------- Khởi động ----------
 S.tab = 'play';
+$('#app').dataset.tab = 'play';
 restorePlay();
 enterTab();
 setTimeout(prefetchScramble, 1500);
