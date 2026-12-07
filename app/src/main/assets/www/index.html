@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<title>Rubik 3D Master</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand"><span class="logo"><i></i><i></i><i></i><i></i></span><b>RUBIK</b><em>3D</em></div>
+    <div id="sizeSel" class="seg">
+      <button data-n="2">2×2</button><button data-n="3" class="on">3×3</button><button data-n="4">4×4</button>
+    </div>
+    <button id="btnSettings" class="icon-btn" aria-label="Cài đặt">⚙</button>
+  </header>
+
+  <section id="stage">
+    <div id="view3d"></div>
+    <div id="hud">
+      <div class="hud-l"><span id="timer">00:00.00</span><small id="hudMode">Chơi tự do</small></div>
+      <div class="hud-r"><span id="moveCount">0</span><small>nước</small></div>
+    </div>
+    <button id="btnResetView" class="fab" title="Góc nhìn mặc định">⟲</button>
+    <div id="player" class="hidden">
+      <div id="playerTitle"></div>
+      <div id="tokens"></div>
+      <div class="pctl">
+        <button data-p="reset" title="Về đầu">⏮</button>
+        <button data-p="back" title="Lùi 1 nước">◀</button>
+        <button data-p="play" class="big" title="Phát / Dừng">▶</button>
+        <button data-p="step" title="Tiến 1 nước">▶|</button>
+        <button data-p="rate" title="Tốc độ phát">1×</button>
+        <button data-p="close" title="Đóng">✕</button>
+      </div>
+    </div>
+    <div id="toast"></div>
+    <canvas id="confetti"></canvas>
+  </section>
+
+  <section id="panel">
+    <!-- CHƠI -->
+    <div class="tab on" id="tab-play">
+      <div class="row btns">
+        <button id="btnScramble" class="btn primary">🎲 Xáo trộn</button>
+        <button id="btnUndo" class="btn">↶ Hoàn tác</button>
+        <button id="btnResetCube" class="btn">♻ Đặt lại</button>
+        <button id="btnPad" class="btn toggle">⌨ Bàn phím</button>
+      </div>
+      <div class="row btns" style="margin-top:8px"><button id="btnInspect" class="btn sm toggle">⏱ Quan sát 15s: Tắt</button></div>
+      <div id="pad" class="pad hidden"></div>
+      <div class="card subtle">
+        <div class="lbl">Chuỗi xáo trộn <span id="scrambleKind" style="text-transform:none;letter-spacing:0;color:var(--acc2)"></span></div>
+        <div id="scrambleText" class="mono">— Bấm “Xáo trộn” để bắt đầu một lượt tính giờ —</div>
+      </div>
+      <div class="card subtle help">
+        <b>Điều khiển:</b> vuốt trên ô màu để xoay tầng · vuốt khoảng trống để xoay góc nhìn.
+        Đồng hồ chạy từ nước đầu tiên sau khi xáo, tự dừng khi giải xong.
+      </div>
+    </div>
+
+    <!-- HỌC -->
+    <div class="tab" id="tab-learn">
+      <div id="learnHome"></div>
+      <div id="lessonView" class="hidden"></div>
+    </div>
+
+    <!-- GIẢI -->
+    <div class="tab" id="tab-solve">
+      <div class="row btns">
+        <button id="btnFromPlay" class="btn">📥 Lấy từ màn Chơi</button>
+        <button id="btnInput" class="btn toggle">🎨 Nhập màu cube thật</button>
+        <button id="btnSolveRandom" class="btn">🎲 Xáo ngẫu nhiên</button>
+      </div>
+      <div id="colorEditor" class="hidden"></div>
+      <button id="btnSolve" class="btn primary wide">⚡ Tìm lời giải</button>
+      <div id="solveStatus" class="card subtle">Bộ giải Kociemba hai pha (3×3) — lời giải thường ≤ 22 nước.</div>
+      <div id="solveResult"></div>
+    </div>
+
+    <!-- THỐNG KÊ -->
+    <div class="tab" id="tab-stats">
+      <div id="statsBox"></div>
+    </div>
+  </section>
+
+  <nav id="bottomNav">
+    <button data-tab="play" class="on"><span>🎮</span>Chơi</button>
+    <button data-tab="learn"><span>📘</span>Học</button>
+    <button data-tab="solve"><span>⚡</span>Giải</button>
+    <button data-tab="stats"><span>🏆</span>Thống kê</button>
+  </nav>
+</div>
+
+<div id="modal" class="hidden">
+  <div class="sheet">
+    <div class="sheet-h"><b id="modalTitle"></b><button class="icon-btn" id="modalClose">✕</button></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
